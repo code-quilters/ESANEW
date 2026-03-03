@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
+import { ServerVisualizer } from "@/components/server-visualizer"
 
 // ── Product catalog ─────────────────────────────────────────────────────────
 
@@ -1097,7 +1098,26 @@ export function ServerConfigurator() {
 
           {/* Live price sidebar */}
           <div className="lg:col-span-1">
-            <div className="sticky top-24 p-6 rounded-2xl bg-card border border-border">
+            <div className="sticky top-24 space-y-4">
+
+            {/* ── Animated system visualizer ── */}
+            <ServerVisualizer
+              step={step}
+              productName={selectedProduct?.name ?? ""}
+              formFactor={selectedProduct?.formFactor ?? ""}
+              isWorkstation={selectedProduct?.category === "workstations"}
+              cpuName={cpuOptions.find((c) => c.id === config.cpu)?.name ?? ""}
+              ramName={ramOptions.find((r) => r.id === config.ram)?.name ?? ""}
+              storageName={storageOptions.find((s) => s.id === config.storage)?.name ?? ""}
+              gpuName={gpuOptions.find((g) => g.id === config.gpu)?.name ?? ""}
+              gpuEnabled={config.gpu !== "none"}
+              networkName={networkOptions.find((n) => n.id === config.network)?.name ?? ""}
+              securityCount={config.securityAddons.length}
+              warrantyName={warrantyOptions.find((w) => w.id === config.warranty)?.name ?? ""}
+            />
+
+            {/* ── Live price card ── */}
+            <div className="p-6 rounded-2xl bg-card border border-border">
               <h4 className="text-sm font-semibold text-foreground mb-1">Live Estimate</h4>
               <p className="text-[10px] text-muted-foreground mb-4 leading-relaxed">{selectedProduct?.name}</p>
               <div className="space-y-3 text-sm">
@@ -1155,6 +1175,7 @@ export function ServerConfigurator() {
                 <ShoppingCart className="w-4 h-4 mr-2" />
                 Review & Quote
               </Button>
+            </div>
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
 "use client"
 
+import React from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   Cpu,
@@ -218,7 +219,7 @@ export function ServerVisualizer({
         >
           <Zap
             className={cn(
-              "w-3 h-3 flex-shrink-0 transition-colors duration-300",
+              "w-3 h-3 shrink-0 transition-colors duration-300",
               isComplete ? "text-emerald-400" : "text-muted-foreground/35"
             )}
           />
@@ -276,7 +277,7 @@ function ComponentSlot({ slot, index }: { slot: SlotData; index: number }) {
       {/* Scan line */}
       {slot.active && (
         <motion.div
-          className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/55 to-transparent pointer-events-none"
+          className="absolute inset-x-0 h-px bg-linear-to-r from-transparent via-primary/55 to-transparent pointer-events-none"
           animate={{ y: [0, 38, 0] }}
           transition={{ duration: 1.8, repeat: Infinity, ease: "linear" }}
         />
@@ -292,11 +293,11 @@ function ComponentSlot({ slot, index }: { slot: SlotData; index: number }) {
       )}
 
       {/* Content */}
-      <div className="flex items-center gap-2 px-2.5 py-[7px] relative z-10">
+      <div className="flex items-center gap-2 px-2.5 py-1.75 relative z-10">
         {/* Icon */}
         <Icon
           className={cn(
-            "w-3.5 h-3.5 flex-shrink-0 transition-colors duration-300",
+            "w-3.5 h-3.5 shrink-0 transition-colors duration-300",
             slot.active
               ? slot.colorClass
               : slot.filled
@@ -318,7 +319,7 @@ function ComponentSlot({ slot, index }: { slot: SlotData; index: number }) {
               exit={{ opacity: 0, y: 2 }}
               transition={{ duration: 0.15 }}
               className={cn(
-                "text-[10px] font-medium truncate leading-tight mt-[2px]",
+                "text-[10px] font-medium truncate leading-tight mt-0.5",
                 "transition-colors duration-300",
                 slot.active
                   ? slot.colorClass
@@ -335,7 +336,7 @@ function ComponentSlot({ slot, index }: { slot: SlotData; index: number }) {
         {/* Status LED */}
         <motion.div
           className={cn(
-            "w-1.5 h-1.5 rounded-full flex-shrink-0 transition-colors duration-300",
+            "w-1.5 h-1.5 rounded-full shrink-0 transition-colors duration-300",
             slot.active
               ? slot.dotColor
               : slot.filled

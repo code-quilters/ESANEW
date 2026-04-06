@@ -1,7 +1,7 @@
 "use client"
 
 import React from "react"
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   Server,
@@ -448,6 +448,83 @@ export function ServerConfigurator() {
 
   const next = () => setStep((s) => Math.min(s + 1, STEPS.length - 1))
   const prev = () => setStep((s) => Math.max(s - 1, 0))
+
+  // ── Server slot animation tracking ──────────────────────────────────────────
+  const SLOT_IDS = ["cpu", "ram", "storage", "gpu", "network", "security"]
+
+  const [flashSlotId, setFlashSlotId] = useState<string | null>(null)
+  const prevConfigRef = useRef(config)
+
+  useEffect(() => {
+    const prev = prevConfigRef.current
+    prevConfigRef.current = config
+    let changed: string | null = null
+    if (prev.cpu !== config.cpu) changed = "cpu"
+    else if (prev.ram !== config.ram) changed = "ram"
+    else if (prev.storage !== config.storage) changed = "storage"
+    else if (prev.gpu !== config.gpu) changed = "gpu"
+    else if (prev.network !== config.network) changed = "network"
+    else if (JSON.stringify(prev.securityAddons) !== JSON.stringify(config.securityAddons)) changed = "security"
+    if (changed) {
+      setFlashSlotId(changed)
+      const t = setTimeout(() => setFlashSlotId(null), 1500)
+      return () => clearTimeout(t)
+    }
+  }, [config])
+
+  // ── Derived slot values ───────────────────────────────────────────────────
+  const cpuName    = cpuOptions.find((c) => c.id === config.cpu)?.name ?? ""
+  const ramName    = ramOptions.find((r) => r.id === config.ram)?.name ?? ""
+  const storageName = storageOptions.find((s) => s.id === config.storage)?.name ?? ""
+  const gpuName    = gpuOptions.find((g) => g.id === config.gpu)?.name ?? ""
+  const networkName = networkOptions.find((n) => n.id === config.network)?.name ?? ""
+  const warrantyName = warrantyOptions.find((w) => w.id === config.warranty)?.name ?? ""
+
+  // ── Center server display ─────────────────────────────────────────────────
+  const SERVER_SLOTS = [
+    {
+      id: "cpu",      stepIndex: 1,  label: "Processor",  short: "CPU",
+      icon: Cpu,      value: cpuName,
+      color: "text-blue-400",   borderGlow: "border-blue-500",  bg: "bg-blue-950/50",
+      progress: "bg-blue-500",  dot: "bg-blue-400",
+      glow: "0 0 20px rgba(59,130,246,0.5)",
+    },
+    {
+      id: "ram",      stepIndex: 2,  label: "Memory",     short: "RAM",
+      icon: MemoryStick, value: ramName,
+      color: "text-emerald-400", borderGlow: "border-emerald-500", bg: "bg-emerald-950/50",
+      progress: "bg-emerald-500", dot: "bg-emerald-400",
+      glow: "0 0 20px rgba(16,185,129,0.5)",
+    },
+    {
+      id: "storage",  stepIndex: 3,  label: "Storage",    short: "SSD",
+      icon: HardDrive, value: storageName,
+      color: "text-amber-400",  borderGlow: "border-amber-500",  bg: "bg-amber-950/50",
+      progress: "bg-amber-500", dot: "bg-amber-400",
+      glow: "0 0 20px rgba(245,158,11,0.5)",
+    },
+    {
+      id: "gpu",      stepIndex: 4,  label: "Graphics",   short: "GPU",
+      icon: Monitor,  value: config.gpu !== "none" ? gpuName : "No GPU",
+      color: "text-purple-400", borderGlow: "border-purple-500", bg: "bg-purple-950/50",
+      progress: "bg-purple-500", dot: "bg-purple-400",
+      glow: "0 0 20px rgba(168,85,247,0.5)",
+    },
+    {
+      id: "network",  stepIndex: 5,  label: "Network",    short: "NIC",
+      icon: Network,  value: networkName,
+      color: "text-cyan-400",   borderGlow: "border-cyan-500",   bg: "bg-cyan-950/50",
+      progress: "bg-cyan-500",  dot: "bg-cyan-400",
+      glow: "0 0 20px rgba(6,182,212,0.5)",
+    },
+    {
+      id: "security", stepIndex: 6,  label: "Security",   short: "SEC",
+      icon: Shield,   value: config.securityAddons.length > 0 ? `${config.securityAddons.length} module${config.securityAddons.length !== 1 ? "s" : ""}` : "None",
+      color: "text-rose-400",   borderGlow: "border-rose-500",   bg: "bg-rose-950/50",
+      progress: "bg-rose-500",  dot: "bg-rose-400",
+      glow: "0 0 20px rgba(244,63,94,0.5)",
+    },
+  ]
 
   const toggleSecurityAddon = (id: string) => {
     setConfig((prev) => ({
@@ -1087,177 +1164,370 @@ export function ServerConfigurator() {
           </p>
         </motion.div>
 
-        {/* Progress Steps */}
-        <div className="mb-12 overflow-x-auto pb-4">
-          <div className="flex items-center justify-center gap-1 min-w-max mx-auto">
-            {STEPS.map((s, i) => (
-              <div key={s.id} className="flex items-center">
+        {/* ── 3-column: options | server | price+nav ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px_300px] gap-6 items-start">
+
+          {/* ── LEFT: step options ─────────────────────────────────── */}
+          <div className="lg:sticky lg:top-24 space-y-3">
+            {/* Step header */}
+            <div className="flex items-center gap-3 px-1">
+              {(() => { const Icon = STEPS[step].icon; return <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center"><Icon className="w-4 h-4 text-primary" /></div> })()}
+              <div>
+                <h3 className="text-base font-semibold text-foreground leading-tight">{STEPS[step].label}</h3>
+                <p className="text-xs text-muted-foreground">Step {step + 1} of {STEPS.length}</p>
+              </div>
+            </div>
+
+            {/* Step progress pills */}
+            <div className="flex flex-wrap gap-1.5 px-1">
+              {STEPS.map((s, i) => (
                 <button
+                  key={s.id}
                   type="button"
                   onClick={() => setStep(i)}
                   className={cn(
-                    "flex items-center gap-2 px-3 py-2 rounded-lg transition-all text-xs font-medium",
+                    "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all",
                     i === step
-                      ? "bg-primary text-primary-foreground"
+                      ? "bg-primary text-primary-foreground shadow-sm"
                       : i < step
-                        ? "bg-primary/20 text-primary"
+                        ? "bg-primary/15 text-primary"
                         : "bg-secondary text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  <s.icon className="w-3.5 h-3.5" />
+                  {i < step ? <Check className="w-3 h-3" /> : <s.icon className="w-3 h-3" />}
                   <span className="hidden sm:inline">{s.label}</span>
                 </button>
-                {i < STEPS.length - 1 && (
-                  <ChevronRight className="w-4 h-4 text-muted-foreground/40 mx-1" />
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
+              ))}
+            </div>
 
-        {/* Content + Sidebar */}
-        <div className="grid lg:grid-cols-4 gap-8">
-          {/* Main content */}
-          <div className="lg:col-span-3">
-            <div className="p-6 sm:p-8 rounded-2xl bg-card border border-border min-h-[460px]">
-              <div className="flex items-center gap-3 mb-6">
-                {(() => {
-                  const Icon = STEPS[step].icon
-                  return <Icon className="w-5 h-5 text-primary" />
-                })()}
-                <h3 className="text-lg font-semibold text-foreground">{STEPS[step].label}</h3>
-                <span className="ml-auto text-xs text-muted-foreground">
-                  Step {step + 1} of {STEPS.length}
-                </span>
+            {/* Options content */}
+            <div className="rounded-2xl bg-card border border-border overflow-hidden">
+              <div className="max-h-[600px] overflow-y-auto p-5">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={step}
+                    initial={{ opacity: 0, x: -16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 16 }}
+                    transition={{ duration: 0.22 }}
+                  >
+                    {stepContent[step]}
+                  </motion.div>
+                </AnimatePresence>
               </div>
-
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={step}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.25 }}
-                >
-                  {stepContent[step]}
-                </motion.div>
-              </AnimatePresence>
 
               {/* Navigation */}
-              {step < STEPS.length - 1 && (
-                <div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
+              <div className="px-5 py-4 border-t border-border flex items-center justify-between bg-secondary/30">
+                <Button
+                  variant="outline"
+                  onClick={prev}
+                  disabled={step === 0}
+                  size="sm"
+                  className="bg-transparent border-border text-foreground"
+                >
+                  <ChevronLeft className="w-4 h-4 mr-1" />
+                  Back
+                </Button>
+                {step < STEPS.length - 1 ? (
+                  <Button onClick={next} size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90">
+                    Next
+                    <ChevronRight className="w-4 h-4 ml-1" />
+                  </Button>
+                ) : !submitted ? (
                   <Button
-                    variant="outline"
-                    onClick={prev}
-                    disabled={step === 0}
-                    className="bg-transparent border-border text-foreground"
+                    size="sm"
+                    className="bg-primary text-primary-foreground hover:bg-primary/90"
+                    onClick={() => setSubmitted(true)}
+                    disabled={!config.name || !config.email}
                   >
-                    <ChevronLeft className="w-4 h-4 mr-2" />
-                    Previous
+                    Submit Quote
+                    <ArrowRight className="w-4 h-4 ml-1" />
                   </Button>
-                  <Button onClick={next} className="bg-primary text-primary-foreground hover:bg-primary/90">
-                    Next Step
-                    <ChevronRight className="w-4 h-4 ml-2" />
-                  </Button>
-                </div>
-              )}
-              {step === STEPS.length - 1 && !submitted && (
-                <div className="flex items-center justify-start mt-8 pt-6 border-t border-border">
-                  <Button
-                    variant="outline"
-                    onClick={prev}
-                    className="bg-transparent border-border text-foreground"
-                  >
-                    <ChevronLeft className="w-4 h-4 mr-2" />
-                    Previous
-                  </Button>
-                </div>
-              )}
+                ) : null}
+              </div>
             </div>
           </div>
 
-          {/* Live price sidebar */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-24 space-y-4">
-
-            {/* ── Animated system visualizer ── */}
-            <ServerVisualizer
-              step={step}
-              productName={selectedProduct?.name ?? ""}
-              formFactor={selectedProduct?.formFactor ?? ""}
-              isWorkstation={selectedProduct?.category === "workstations"}
-              cpuName={cpuOptions.find((c) => c.id === config.cpu)?.name ?? ""}
-              ramName={ramOptions.find((r) => r.id === config.ram)?.name ?? ""}
-              storageName={storageOptions.find((s) => s.id === config.storage)?.name ?? ""}
-              gpuName={gpuOptions.find((g) => g.id === config.gpu)?.name ?? ""}
-              gpuEnabled={config.gpu !== "none"}
-              networkName={networkOptions.find((n) => n.id === config.network)?.name ?? ""}
-              securityCount={config.securityAddons.length}
-              warrantyName={warrantyOptions.find((w) => w.id === config.warranty)?.name ?? ""}
-            />
-
-            {/* ── Live price card ── */}
-            <div className="p-6 rounded-2xl bg-card border border-border">
-              <h4 className="text-sm font-semibold text-foreground mb-1">Live Estimate</h4>
-              <p className="text-[10px] text-muted-foreground mb-4 leading-relaxed">{selectedProduct?.name}</p>
-              <div className="space-y-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Base</span>
-                  <span className="text-foreground">${(selectedProduct?.basePrice ?? 0).toLocaleString()}</span>
+          {/* ── CENTER: animated server chassis ───────────────────── */}
+          <div className="lg:sticky lg:top-24">
+            {/* chassis outer glow */}
+            <motion.div
+              animate={{ boxShadow: step > 0 && step < 7 ? "0 0 60px rgba(var(--primary-rgb, 0,150,180),0.12), 0 20px 60px rgba(0,0,0,0.15)" : "0 20px 40px rgba(0,0,0,0.1)" }}
+              transition={{ duration: 0.6 }}
+              className="rounded-2xl border border-slate-700 bg-slate-900 overflow-hidden shadow-2xl"
+            >
+              {/* bezel top */}
+              <div className="px-4 py-3 bg-slate-800 border-b border-slate-700 flex items-center gap-3">
+                <div className="flex items-center gap-1.5">
+                  <motion.div className="w-2 h-2 rounded-full bg-emerald-400" animate={{ opacity: [1, 0.4, 1] }} transition={{ duration: 2.5, repeat: Infinity }} />
+                  <motion.div className="w-2 h-2 rounded-full bg-sky-400" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1.4, repeat: Infinity }} />
+                  {step > 0 && step < 7 && (
+                    <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="w-2 h-2 rounded-full bg-amber-400" />
+                  )}
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">CPU</span>
-                  <span className="text-foreground">+${(cpuOptions.find((c) => c.id === config.cpu)?.price ?? 0).toLocaleString()}</span>
+                <div className="flex-1 min-w-0 text-center">
+                  <AnimatePresence mode="wait">
+                    <motion.span
+                      key={selectedProduct?.id}
+                      initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 4 }}
+                      transition={{ duration: 0.2 }}
+                      className="text-[10px] font-mono text-slate-300 uppercase tracking-widest truncate block"
+                    >
+                      {selectedProduct?.name || "Select a product"}
+                    </motion.span>
+                  </AnimatePresence>
+                  <span className="text-[8px] text-slate-500">{selectedProduct?.formFactor ?? ""}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Memory</span>
-                  <span className="text-foreground">+${(ramOptions.find((r) => r.id === config.ram)?.price ?? 0).toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Storage</span>
-                  <span className="text-foreground">+${(storageOptions.find((s) => s.id === config.storage)?.price ?? 0).toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">GPU</span>
-                  <span className="text-foreground">+${(gpuOptions.find((g) => g.id === config.gpu)?.price ?? 0).toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Network</span>
-                  <span className="text-foreground">+${(networkOptions.find((n) => n.id === config.network)?.price ?? 0).toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Security</span>
-                  <span className="text-foreground">+${securityTotal.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Warranty</span>
-                  <span className="text-foreground">+${(warrantyOptions.find((w) => w.id === config.warranty)?.price ?? 0).toLocaleString()}</span>
-                </div>
-                <Separator className="bg-border" />
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Per Unit</span>
-                  <span className="text-foreground font-semibold">${pricePerUnit.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Qty</span>
-                  <span className="text-foreground">{config.quantity}</span>
-                </div>
-                <Separator className="bg-border" />
-                <div className="flex justify-between items-center">
-                  <span className="text-foreground font-semibold">Total</span>
-                  <span className="text-primary font-bold text-xl">${totalPrice.toLocaleString()}</span>
-                </div>
+                <AnimatePresence>
+                  {step === 7 && (
+                    <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-500/60 flex items-center justify-center">
+                      <Check className="w-3 h-3 text-emerald-400" />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
+
+              {/* component slots */}
+              <div className="p-3 space-y-1.5">
+                {SERVER_SLOTS.map((slot, idx) => {
+                  const isActive  = step === slot.stepIndex
+                  const isFlash   = flashSlotId === slot.id
+                  const isFilled  = slot.id !== "gpu" || config.gpu !== "none"
+                  return (
+                    <motion.button
+                      key={slot.id}
+                      type="button"
+                      onClick={() => setStep(slot.stepIndex)}
+                      initial={{ opacity: 0, x: 12 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: idx * 0.06 }}
+                      whileHover={{ scale: 1.018 }}
+                      whileTap={{ scale: 0.97 }}
+                      style={isActive ? { boxShadow: slot.glow } : isFlash ? { boxShadow: "0 0 20px rgba(16,185,129,0.5)" } : {}}
+                      className={cn(
+                        "relative w-full text-left rounded-xl border-2 overflow-hidden transition-[border-color,background-color] duration-300",
+                        isActive  ? cn(slot.bg, slot.borderGlow)
+                          : isFlash   ? "border-emerald-500 bg-emerald-950/30"
+                          : isFilled  ? "border-slate-700 bg-slate-800/50 hover:border-slate-600"
+                          : "border-dashed border-slate-700/40 opacity-50"
+                      )}
+                    >
+                      {/* scan line */}
+                      {isActive && (
+                        <motion.div
+                          className="absolute inset-x-0 h-px bg-linear-to-r from-transparent via-white/25 to-transparent pointer-events-none z-20"
+                          animate={{ y: [0, 48, 0] }}
+                          transition={{ duration: 1.8, repeat: Infinity, ease: "linear" }}
+                        />
+                      )}
+                      {/* flash overlay */}
+                      <AnimatePresence>
+                        {isFlash && (
+                          <motion.div
+                            initial={{ opacity: 0 }} animate={{ opacity: [0, 0.5, 0] }} exit={{ opacity: 0 }}
+                            transition={{ duration: 1.0 }}
+                            className="absolute inset-0 bg-emerald-500/20 pointer-events-none z-20 rounded-xl"
+                          />
+                        )}
+                      </AnimatePresence>
+                      {/* pulse overlay */}
+                      {isActive && (
+                        <motion.div
+                          className="absolute inset-0 pointer-events-none z-10 rounded-xl"
+                          style={{ background: "rgba(255,255,255,0.025)" }}
+                          animate={{ opacity: [0, 1, 0] }}
+                          transition={{ duration: 2, repeat: Infinity }}
+                        />
+                      )}
+
+                      <div className="flex items-center gap-3 px-3 py-3 relative z-10">
+                        {/* icon badge */}
+                        <div className={cn(
+                          "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all duration-300",
+                          isActive  ? cn("bg-slate-700", slot.color)
+                            : isFlash   ? "bg-emerald-900/60 text-emerald-400"
+                            : isFilled  ? "bg-slate-700/60 text-slate-400"
+                            : "bg-slate-800/40 text-slate-600"
+                        )}>
+                          {isFlash
+                            ? <motion.div initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }} transition={{ duration: 0.35, type: "spring" }}><Check className="w-4 h-4" /></motion.div>
+                            : <slot.icon className="w-4 h-4" />
+                          }
+                        </div>
+
+                        {/* labels */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[8px] font-mono text-slate-500 uppercase tracking-widest">{slot.short}</span>
+                            {isActive && (
+                              <motion.span
+                                animate={{ opacity: [0, 1, 0] }}
+                                transition={{ duration: 1.1, repeat: Infinity }}
+                                className="text-[8px] font-mono text-amber-400 uppercase tracking-widest"
+                              >Installing…</motion.span>
+                            )}
+                            {isFlash && (
+                              <motion.span
+                                initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }}
+                                className="text-[8px] font-mono text-emerald-400 uppercase tracking-widest"
+                              >Saved ✓</motion.span>
+                            )}
+                          </div>
+                          <AnimatePresence mode="wait">
+                            <motion.p
+                              key={slot.value}
+                              initial={{ opacity: 0, y: -2 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 2 }}
+                              transition={{ duration: 0.14 }}
+                              className={cn(
+                                "text-[11px] font-medium truncate leading-tight mt-0.5 transition-colors duration-300",
+                                isActive  ? slot.color
+                                  : isFlash   ? "text-emerald-300"
+                                  : isFilled  ? "text-slate-200"
+                                  : "text-slate-600 italic"
+                              )}
+                            >
+                              {slot.value || "—"}
+                            </motion.p>
+                          </AnimatePresence>
+                        </div>
+
+                        {/* LED */}
+                        <motion.div
+                          className={cn(
+                            "w-2 h-2 rounded-full shrink-0 transition-colors duration-300",
+                            isActive ? slot.dot : isFlash ? "bg-emerald-400" : isFilled ? "bg-emerald-600/50" : "bg-slate-700"
+                          )}
+                          animate={isActive ? { scale: [1, 1.9, 1], opacity: [0.6, 1, 0.6] } : isFlash ? { scale: [1, 2.2, 1] } : {}}
+                          transition={{ duration: 0.9, repeat: isActive ? Infinity : 0 }}
+                        />
+                      </div>
+
+                      {/* progress bar */}
+                      {isActive && (
+                        <motion.div
+                          className={cn("absolute bottom-0 left-0 h-0.5", slot.progress)}
+                          animate={{ width: ["0%", "100%", "0%"] }}
+                          transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+                        />
+                      )}
+                      {isFlash && (
+                        <motion.div
+                          initial={{ width: "0%" }} animate={{ width: "100%" }}
+                          transition={{ duration: 0.45, ease: "easeOut" }}
+                          className="absolute bottom-0 left-0 h-0.5 bg-emerald-400"
+                        />
+                      )}
+                    </motion.button>
+                  )
+                })}
+              </div>
+
+              {/* warranty strip */}
+              <div className={cn(
+                "px-4 py-2.5 border-t border-slate-700/60 flex items-center gap-2 transition-colors duration-300",
+                step === 7 ? "bg-emerald-950/30" : "bg-slate-800/40"
+              )}>
+                <Zap className={cn("w-3.5 h-3.5 shrink-0", step === 7 ? "text-emerald-400" : "text-slate-600")} />
+                <span className="text-[9px] text-slate-500 uppercase tracking-widest font-mono flex-1">Warranty</span>
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={warrantyName}
+                    initial={{ opacity: 0, x: -3 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 3 }}
+                    transition={{ duration: 0.18 }}
+                    className="text-[10px] font-medium text-slate-300 truncate max-w-[160px]"
+                  >
+                    {warrantyName}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+            </motion.div>
+
+            {/* hint below chassis */}
+            {step > 0 && step < 7 && (
+              <motion.p
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                className="text-center text-[10px] text-muted-foreground mt-2"
+              >
+                Click any slot to jump to that step
+              </motion.p>
+            )}
+          </div>
+
+          {/* ── RIGHT: live price + review button ─────────────────── */}
+          <div className="lg:sticky lg:top-24 space-y-4">
+            <div className="rounded-2xl bg-card border border-border p-5">
+              <h4 className="text-sm font-semibold text-foreground mb-0.5">Live Estimate</h4>
+              <p className="text-[10px] text-muted-foreground mb-4 truncate">{selectedProduct?.name}</p>
+
+              <div className="space-y-2.5 text-xs">
+                {[
+                  { label: "Base",     value: selectedProduct?.basePrice ?? 0,                                                                           prefix: "$"  },
+                  { label: "CPU",      value: cpuOptions.find((c) => c.id === config.cpu)?.price ?? 0,                                                   prefix: "+"  },
+                  { label: "Memory",   value: ramOptions.find((r) => r.id === config.ram)?.price ?? 0,                                                   prefix: "+"  },
+                  { label: "Storage",  value: storageOptions.find((s) => s.id === config.storage)?.price ?? 0,                                           prefix: "+"  },
+                  { label: "GPU",      value: gpuOptions.find((g) => g.id === config.gpu)?.price ?? 0,                                                   prefix: "+"  },
+                  { label: "Network",  value: networkOptions.find((n) => n.id === config.network)?.price ?? 0,                                           prefix: "+"  },
+                  { label: "Security", value: securityTotal,                                                                                             prefix: "+"  },
+                  { label: "Warranty", value: warrantyOptions.find((w) => w.id === config.warranty)?.price ?? 0,                                         prefix: "+"  },
+                ].map((row) => (
+                  <div key={row.label} className="flex justify-between">
+                    <span className="text-muted-foreground">{row.label}</span>
+                    <span className="text-foreground font-medium tabular-nums">
+                      {row.prefix === "$" ? `$${row.value.toLocaleString()}` : `+$${row.value.toLocaleString()}`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <Separator className="my-3 bg-border" />
+
+              <div className="flex justify-between items-baseline mb-1">
+                <span className="text-xs text-muted-foreground">Per unit</span>
+                <span className="text-sm font-semibold text-foreground tabular-nums">${pricePerUnit.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between items-baseline">
+                <span className="text-xs text-muted-foreground">Qty × {config.quantity}</span>
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={totalPrice}
+                    initial={{ scale: 0.85, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.85, opacity: 0 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 20 }}
+                    className="text-xl font-bold text-primary tabular-nums"
+                  >
+                    ${totalPrice.toLocaleString()}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+
               <Button
-                className="w-full mt-6 bg-primary text-primary-foreground hover:bg-primary/90"
+                className="w-full mt-4 bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={() => setStep(STEPS.length - 1)}
+                size="sm"
               >
                 <ShoppingCart className="w-4 h-4 mr-2" />
                 Review & Quote
               </Button>
             </div>
-            </div>
+
+            {/* spec quick-view */}
+            {selectedProduct && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                className="rounded-2xl bg-card border border-border p-4 space-y-2"
+              >
+                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">System Specs</p>
+                {selectedProduct.specs.map((spec) => (
+                  <div key={spec} className="flex items-center gap-2">
+                    <div className="w-1 h-1 rounded-full bg-primary shrink-0" />
+                    <span className="text-[11px] text-foreground/80">{spec}</span>
+                  </div>
+                ))}
+              </motion.div>
+            )}
           </div>
+
         </div>
       </div>
     </section>

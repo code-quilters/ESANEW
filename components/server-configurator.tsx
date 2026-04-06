@@ -25,7 +25,6 @@ import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
-import { ServerVisualizer } from "@/components/server-visualizer"
 
 // ── Product catalog ─────────────────────────────────────────────────────────
 
@@ -451,9 +450,8 @@ export function ServerConfigurator() {
   const prev = () => setStep((s) => Math.max(s - 1, 0))
 
   // ── Server slot animation tracking ──────────────────────────────────────────
-  const SLOT_IDS = ["cpu", "ram", "storage", "gpu", "network", "security"]
-
   const [flashSlotId, setFlashSlotId] = useState<string | null>(null)
+  const [flyTrigger, setFlyTrigger] = useState(0)
   const prevConfigRef = useRef(config)
 
   useEffect(() => {
@@ -468,7 +466,8 @@ export function ServerConfigurator() {
     else if (JSON.stringify(prev.securityAddons) !== JSON.stringify(config.securityAddons)) changed = "security"
     if (changed) {
       setFlashSlotId(changed)
-      const t = setTimeout(() => setFlashSlotId(null), 1500)
+      setFlyTrigger((n) => n + 1)
+      const t = setTimeout(() => setFlashSlotId(null), 1600)
       return () => clearTimeout(t)
     }
   }, [config])
@@ -1250,10 +1249,127 @@ export function ServerConfigurator() {
           </div>
 
           {/* ── CENTER: animated server chassis ───────────────────── */}
-          <div className="lg:sticky lg:top-24">
-            {/* chassis outer glow */}
+          <div className="lg:sticky lg:top-24 relative">
+
+            {/* ── Staging area: floating part above the server ── */}
+            <AnimatePresence mode="wait">
+              {step > 0 && step < 7 && (() => {
+                const activeSlot = SERVER_SLOTS.find((s) => s.stepIndex === step)
+                if (!activeSlot) return null
+                return (
+                  <motion.div
+                    key={activeSlot.id}
+                    initial={{ opacity: 0, y: -16, scale: 0.88 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -16, scale: 0.88 }}
+                    transition={{ duration: 0.35, type: "spring", stiffness: 320, damping: 26 }}
+                    className="flex justify-center mb-2"
+                  >
+                    <motion.div
+                      animate={{ y: [0, -4, 0] }}
+                      transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                      style={{ boxShadow: activeSlot.glow }}
+                      className={cn(
+                        "flex items-center gap-3 px-4 py-3 rounded-2xl border-2",
+                        activeSlot.bg, activeSlot.borderGlow
+                      )}
+                    >
+                      <div className={cn("w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center shrink-0", activeSlot.color)}>
+                        <activeSlot.icon className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[8px] text-slate-500 uppercase tracking-widest font-mono mb-0.5">
+                          {activeSlot.short} · Ready to install
+                        </p>
+                        <AnimatePresence mode="wait">
+                          <motion.p
+                            key={activeSlot.value}
+                            initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 4 }}
+                            transition={{ duration: 0.15 }}
+                            className={cn("text-sm font-semibold truncate max-w-[200px]", activeSlot.color)}
+                          >
+                            {activeSlot.value || (
+                              <span className="text-slate-500 font-normal text-xs italic">← select from left</span>
+                            )}
+                          </motion.p>
+                        </AnimatePresence>
+                      </div>
+                      <motion.div
+                        animate={{ scale: [1, 1.6, 1], opacity: [0.6, 1, 0.6] }}
+                        transition={{ duration: 1.1, repeat: Infinity }}
+                        className={cn("w-2 h-2 rounded-full shrink-0", activeSlot.dot)}
+                      />
+                    </motion.div>
+                  </motion.div>
+                )
+              })()}
+            </AnimatePresence>
+
+            {/* ── Bouncing arrow connector ── */}
+            <AnimatePresence>
+              {step > 0 && step < 7 && (
+                <motion.div
+                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                  className="flex flex-col items-center mb-1 h-9"
+                >
+                  <div className="w-px flex-1 border-l border-dashed border-slate-600/50" />
+                  <motion.div
+                    animate={{ y: [0, 5, 0] }}
+                    transition={{ duration: 0.75, repeat: Infinity, ease: "easeInOut" }}
+                    className="text-slate-500 text-sm leading-none"
+                  >▼</motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* ── Flying component chip (absolute over chassis) ── */}
+            <AnimatePresence>
+              {flashSlotId && (() => {
+                const slotIdx = SERVER_SLOTS.findIndex((s) => s.id === flashSlotId)
+                const slot = SERVER_SLOTS[slotIdx]
+                if (!slot || slotIdx < 0) return null
+                const stagingShowing = step > 0 && step < 7
+                // Y offsets relative to this sticky div:
+                // staging(80) + connector(36) + bezel(52) + chassisP(12) + slotIdx*(slotH62) + slotCenter(28)
+                const chassisTop = stagingShowing ? 80 + 36 : 0
+                const startY     = stagingShowing ? 40 : chassisTop - 60
+                const targetY    = chassisTop + 52 + 12 + slotIdx * 62 + 28
+                return (
+                  <motion.div
+                    key={flyTrigger}
+                    initial={{ y: startY, x: "-50%", opacity: 0, scale: 0.65 }}
+                    animate={{
+                      y:       [startY, targetY * 0.55, targetY * 0.85, targetY],
+                      x:       "-50%",
+                      opacity: [0, 1, 1, 0],
+                      scale:   [0.65, 1.15, 1.05, 0.8],
+                    }}
+                    transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1], times: [0, 0.38, 0.72, 1] }}
+                    className="absolute left-1/2 top-0 z-50 pointer-events-none"
+                    style={{ boxShadow: slot.glow }}
+                  >
+                    <div className={cn(
+                      "flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border-2 whitespace-nowrap",
+                      slot.bg, slot.borderGlow
+                    )}>
+                      <slot.icon className={cn("w-4 h-4 shrink-0", slot.color)} />
+                      <span className={cn("text-xs font-mono font-semibold max-w-[180px] truncate", slot.color)}>
+                        {slot.value || slot.label}
+                      </span>
+                      <motion.div
+                        animate={{ scale: [1, 2.2, 1] }}
+                        transition={{ duration: 0.35 }}
+                        className={cn("w-2 h-2 rounded-full shrink-0", slot.dot)}
+                      />
+                    </div>
+                  </motion.div>
+                )
+              })()}
+            </AnimatePresence>
+
+            {/* ── chassis outer glow ── */}
             <motion.div
-              animate={{ boxShadow: step > 0 && step < 7 ? "0 0 60px rgba(var(--primary-rgb, 0,150,180),0.12), 0 20px 60px rgba(0,0,0,0.15)" : "0 20px 40px rgba(0,0,0,0.1)" }}
+              animate={{ boxShadow: step > 0 && step < 7 ? "0 0 50px rgba(0,150,180,0.12), 0 20px 50px rgba(0,0,0,0.18)" : "0 16px 40px rgba(0,0,0,0.1)" }}
               transition={{ duration: 0.6 }}
               className="rounded-2xl border border-slate-700 bg-slate-900 overflow-hidden shadow-2xl"
             >

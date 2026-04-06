@@ -480,16 +480,29 @@ export function ServerConfigurator() {
     children?: React.ReactNode
   }) {
     return (
-      <button
+      <motion.button
         type="button"
         onClick={onSelect}
+        whileHover={{ scale: 1.015, y: -1 }}
+        whileTap={{ scale: 0.98 }}
+        transition={{ type: "spring", stiffness: 400, damping: 25 }}
         className={cn(
-          "relative w-full text-left p-5 rounded-xl border-2 transition-all duration-200",
+          "relative w-full text-left p-5 rounded-xl border-2 transition-colors duration-200 cursor-pointer",
           selected
-            ? "border-primary bg-primary/5"
-            : "border-border bg-card hover:border-muted-foreground/30"
+            ? "border-primary bg-primary/8 shadow-[0_0_0_3px_color-mix(in_oklch,var(--primary)_18%,transparent)]"
+            : "border-border bg-card hover:border-primary/40 hover:shadow-sm"
         )}
       >
+        {/* Selected glow ring */}
+        {selected && (
+          <motion.div
+            layoutId={`ring-${title}`}
+            className="absolute inset-0 rounded-xl border-2 border-primary/30 pointer-events-none"
+            initial={false}
+            transition={{ type: "spring", stiffness: 350, damping: 28 }}
+          />
+        )}
+
         {tag && (
           <Badge className="absolute top-3 right-3 bg-primary text-primary-foreground text-[10px]">
             {tag}
@@ -497,33 +510,61 @@ export function ServerConfigurator() {
         )}
         <div className="flex items-start gap-4">
           {Icon && (
-            <div className={cn(
-              "w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0",
-              selected ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
-            )}>
+            <motion.div
+              animate={selected ? { scale: 1.1 } : { scale: 1 }}
+              transition={{ type: "spring", stiffness: 400, damping: 20 }}
+              className={cn(
+                "w-10 h-10 rounded-lg flex items-center justify-center shrink-0",
+                selected ? "bg-primary text-primary-foreground shadow-md" : "bg-secondary text-muted-foreground"
+              )}
+            >
               <Icon className="w-5 h-5" />
-            </div>
+            </motion.div>
           )}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3">
               <h4 className="font-semibold text-foreground text-sm">{title}</h4>
-              <div className={cn(
-                "w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ml-auto",
-                selected ? "border-primary bg-primary" : "border-muted-foreground/40"
-              )}>
-                {selected && <Check className="w-2.5 h-2.5 text-primary-foreground" />}
-              </div>
+              <motion.div
+                animate={selected ? { scale: 1, opacity: 1 } : { scale: 0.7, opacity: 0.4 }}
+                transition={{ type: "spring", stiffness: 400, damping: 20 }}
+                className={cn(
+                  "w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ml-auto",
+                  selected ? "border-primary bg-primary" : "border-muted-foreground/40 bg-transparent"
+                )}
+              >
+                <AnimatePresence>
+                  {selected && (
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      exit={{ scale: 0 }}
+                      transition={{ type: "spring", stiffness: 500, damping: 20 }}
+                    >
+                      <Check className="w-3 h-3 text-primary-foreground" />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
             </div>
             {subtitle && <p className="text-muted-foreground text-xs mt-1 leading-relaxed">{subtitle}</p>}
             {children}
           </div>
         </div>
-        <div className="mt-3 flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">
+        <div className="mt-3 flex items-center justify-between pt-2 border-t border-border/50">
+          <span className={cn("text-xs font-medium", selected ? "text-primary" : "text-muted-foreground")}>
             {price === 0 ? "Included" : `+ $${price.toLocaleString()}`}
           </span>
+          {selected && (
+            <motion.span
+              initial={{ opacity: 0, x: 6 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="text-[10px] text-primary font-semibold uppercase tracking-wider"
+            >
+              Selected
+            </motion.span>
+          )}
         </div>
-      </button>
+      </motion.button>
     )
   }
 
@@ -541,32 +582,50 @@ export function ServerConfigurator() {
     price: number
   }) {
     return (
-      <button
+      <motion.button
         type="button"
         onClick={onToggle}
+        whileHover={{ scale: 1.015, y: -1 }}
+        whileTap={{ scale: 0.98 }}
+        transition={{ type: "spring", stiffness: 400, damping: 25 }}
         className={cn(
-          "relative w-full text-left p-4 rounded-xl border-2 transition-all duration-200",
+          "relative w-full text-left p-4 rounded-xl border-2 transition-colors duration-200 cursor-pointer",
           checked
-            ? "border-primary bg-primary/5"
-            : "border-border bg-card hover:border-muted-foreground/30"
+            ? "border-primary bg-primary/8 shadow-[0_0_0_3px_color-mix(in_oklch,var(--primary)_15%,transparent)]"
+            : "border-border bg-card hover:border-primary/40 hover:shadow-sm"
         )}
       >
         <div className="flex items-start gap-3">
-          <div className={cn(
-            "w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 mt-0.5",
-            checked ? "border-primary bg-primary" : "border-muted-foreground/40"
-          )}>
-            {checked && <Check className="w-3 h-3 text-primary-foreground" />}
-          </div>
+          <motion.div
+            animate={checked ? { scale: 1 } : { scale: 0.9 }}
+            transition={{ type: "spring", stiffness: 400, damping: 20 }}
+            className={cn(
+              "w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 mt-0.5",
+              checked ? "border-primary bg-primary" : "border-muted-foreground/40 bg-transparent"
+            )}
+          >
+            <AnimatePresence>
+              {checked && (
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  exit={{ scale: 0 }}
+                  transition={{ type: "spring", stiffness: 500, damping: 20 }}
+                >
+                  <Check className="w-3 h-3 text-primary-foreground" />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
           <div className="flex-1">
-            <h4 className="font-medium text-foreground text-sm">{title}</h4>
+            <h4 className={cn("font-medium text-sm transition-colors", checked ? "text-primary" : "text-foreground")}>{title}</h4>
             <p className="text-muted-foreground text-xs mt-0.5 leading-relaxed">{subtitle}</p>
           </div>
-          <span className="text-xs text-muted-foreground flex-shrink-0">
+          <span className={cn("text-xs shrink-0 font-medium", checked ? "text-primary" : "text-muted-foreground")}>
             {price === 0 ? "Included" : `+$${price.toLocaleString()}`}
           </span>
         </div>
-      </button>
+      </motion.button>
     )
   }
 
@@ -649,51 +708,72 @@ export function ServerConfigurator() {
             No products match the current filters. Try adjusting your selection.
           </div>
         ) : (
-          filteredProducts.map((product) => (
-            <button
-              key={product.id}
-              type="button"
-              onClick={() => setConfig({ ...config, product: product.id })}
-              className={cn(
-                "relative w-full text-left p-5 rounded-xl border-2 transition-all duration-200",
-                config.product === product.id
-                  ? "border-primary bg-primary/5"
-                  : "border-border bg-card hover:border-muted-foreground/30"
-              )}
-            >
-              {product.tag && (
-                <Badge className="absolute top-3 right-3 bg-primary text-primary-foreground text-[10px]">
-                  {product.tag}
-                </Badge>
-              )}
-              <div className="flex items-start gap-3">
-                <div className={cn(
-                  "w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0",
-                  config.product === product.id ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
-                )}>
-                  {product.category === "workstations" ? <Monitor className="w-5 h-5" /> : <Server className="w-5 h-5" />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h4 className="font-semibold text-foreground text-sm leading-snug">{product.name}</h4>
-                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                    <Badge variant="outline" className="text-[9px] bg-transparent">{product.brand === "hp" ? "HPE" : "Dell"}</Badge>
-                    <Badge variant="outline" className="text-[9px] bg-transparent">{product.formFactor}</Badge>
-                    <Badge variant="outline" className="text-[9px] bg-transparent">{product.generation}</Badge>
+          filteredProducts.map((product) => {
+            const isSelected = config.product === product.id
+            return (
+              <motion.button
+                key={product.id}
+                type="button"
+                onClick={() => setConfig({ ...config, product: product.id })}
+                whileHover={{ scale: 1.015, y: -1 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                className={cn(
+                  "relative w-full text-left p-5 rounded-xl border-2 transition-colors duration-200 cursor-pointer",
+                  isSelected
+                    ? "border-primary bg-primary/8 shadow-[0_0_0_3px_color-mix(in_oklch,var(--primary)_15%,transparent)]"
+                    : "border-border bg-card hover:border-primary/40 hover:shadow-sm"
+                )}
+              >
+                {product.tag && (
+                  <Badge className="absolute top-3 right-3 bg-primary text-primary-foreground text-[10px]">
+                    {product.tag}
+                  </Badge>
+                )}
+                <div className="flex items-start gap-3">
+                  <motion.div
+                    animate={isSelected ? { scale: 1.1 } : { scale: 1 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 20 }}
+                    className={cn(
+                      "w-10 h-10 rounded-lg flex items-center justify-center shrink-0",
+                      isSelected ? "bg-primary text-primary-foreground shadow-md" : "bg-secondary text-muted-foreground"
+                    )}
+                  >
+                    {product.category === "workstations" ? <Monitor className="w-5 h-5" /> : <Server className="w-5 h-5" />}
+                  </motion.div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-semibold text-foreground text-sm leading-snug">{product.name}</h4>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                      <Badge variant="outline" className="text-[9px] bg-transparent">{product.brand === "hp" ? "HPE" : "Dell"}</Badge>
+                      <Badge variant="outline" className="text-[9px] bg-transparent">{product.formFactor}</Badge>
+                      <Badge variant="outline" className="text-[9px] bg-transparent">{product.generation}</Badge>
+                    </div>
+                    <p className="text-muted-foreground text-xs mt-2 leading-relaxed line-clamp-2">{product.description}</p>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
+                      {product.specs.map((spec) => (
+                        <span key={spec} className="text-[10px] text-muted-foreground/80">{spec}</span>
+                      ))}
+                    </div>
                   </div>
-                  <p className="text-muted-foreground text-xs mt-2 leading-relaxed line-clamp-2">{product.description}</p>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
-                    {product.specs.map((spec) => (
-                      <span key={spec} className="text-[10px] text-muted-foreground/80">{spec}</span>
-                    ))}
-                  </div>
                 </div>
-              </div>
-              <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
-                <span className="text-xs text-muted-foreground">Starting at</span>
-                <span className="text-foreground font-bold text-sm">${product.basePrice.toLocaleString()}</span>
-              </div>
-            </button>
-          ))
+                <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
+                  <span className="text-xs text-muted-foreground">Starting at</span>
+                  <span className={cn("font-bold text-sm", isSelected ? "text-primary" : "text-foreground")}>
+                    ${product.basePrice.toLocaleString()}
+                  </span>
+                </div>
+                {isSelected && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="absolute top-3 left-3 w-5 h-5 rounded-full bg-primary flex items-center justify-center"
+                  >
+                    <Check className="w-3 h-3 text-primary-foreground" />
+                  </motion.div>
+                )}
+              </motion.button>
+            )
+          })
         )}
       </div>
     </div>,

@@ -1322,74 +1322,66 @@ export function ServerConfigurator() {
               )}
             </AnimatePresence>
 
-            {/* ── Flying component chip (absolute over chassis) ── */}
+            {/* ── Flying component chip (absolute, lands on PCB slot) ── */}
             <AnimatePresence>
               {flashSlotId && (() => {
                 const slotIdx = SERVER_SLOTS.findIndex((s) => s.id === flashSlotId)
                 const slot = SERVER_SLOTS[slotIdx]
                 if (!slot || slotIdx < 0) return null
                 const stagingShowing = step > 0 && step < 7
-                // Y offsets relative to this sticky div:
-                // staging(80) + connector(36) + bezel(52) + chassisP(12) + slotIdx*(slotH62) + slotCenter(28)
-                const chassisTop = stagingShowing ? 80 + 36 : 0
-                const startY     = stagingShowing ? 40 : chassisTop - 60
-                const targetY    = chassisTop + 52 + 12 + slotIdx * 62 + 28
+                const chassisTop = stagingShowing ? 84 + 36 : 0
+                const startY = stagingShowing ? 42 : chassisTop - 70
+                // PCB layout: bezel(48) + board-padding(16) + row heights
+                // row1(90) row2(42) row3(58) row4(54) each +8 gap, +16 top-padding
+                const pcbTop = chassisTop + 48 + 16
+                const rowCenters = [
+                  pcbTop + 45, pcbTop + 45,          // CPU, RAM — row 1
+                  pcbTop + 90 + 8 + 21,              // SSD
+                  pcbTop + 90 + 8 + 42 + 8 + 29,    // GPU
+                  pcbTop + 90 + 8 + 42 + 8 + 58 + 8 + 27, // NIC, SEC
+                  pcbTop + 90 + 8 + 42 + 8 + 58 + 8 + 27,
+                ]
+                // x left-offset percentage per slot
+                const xPct = ["30%", "70%", "50%", "50%", "25%", "75%"][slotIdx]
+                const targetY = rowCenters[slotIdx]
                 return (
                   <motion.div
                     key={flyTrigger}
-                    initial={{ y: startY, x: "-50%", opacity: 0, scale: 0.65 }}
-                    animate={{
-                      y:       [startY, targetY * 0.55, targetY * 0.85, targetY],
-                      x:       "-50%",
-                      opacity: [0, 1, 1, 0],
-                      scale:   [0.65, 1.15, 1.05, 0.8],
-                    }}
-                    transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1], times: [0, 0.38, 0.72, 1] }}
-                    className="absolute left-1/2 top-0 z-50 pointer-events-none"
-                    style={{ boxShadow: slot.glow }}
+                    initial={{ y: startY, opacity: 0, scale: 0.6 }}
+                    animate={{ y: [startY, targetY * 0.5, targetY * 0.85, targetY], opacity: [0, 1, 1, 0], scale: [0.6, 1.2, 1.05, 0.75] }}
+                    transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1], times: [0, 0.35, 0.72, 1] }}
+                    className="absolute top-0 z-50 pointer-events-none -translate-x-1/2"
+                    style={{ left: xPct, boxShadow: slot.glow }}
                   >
-                    <div className={cn(
-                      "flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border-2 whitespace-nowrap",
-                      slot.bg, slot.borderGlow
-                    )}>
+                    <div className={cn("flex items-center gap-2 px-3 py-2 rounded-xl border-2 whitespace-nowrap", slot.bg, slot.borderGlow)}>
                       <slot.icon className={cn("w-4 h-4 shrink-0", slot.color)} />
-                      <span className={cn("text-xs font-mono font-semibold max-w-[180px] truncate", slot.color)}>
+                      <span className={cn("text-[11px] font-mono font-semibold max-w-[140px] truncate", slot.color)}>
                         {slot.value || slot.label}
                       </span>
-                      <motion.div
-                        animate={{ scale: [1, 2.2, 1] }}
-                        transition={{ duration: 0.35 }}
-                        className={cn("w-2 h-2 rounded-full shrink-0", slot.dot)}
-                      />
                     </div>
                   </motion.div>
                 )
               })()}
             </AnimatePresence>
 
-            {/* ── chassis outer glow ── */}
+            {/* ── PCB Server Build Visual ── */}
             <motion.div
-              animate={{ boxShadow: step > 0 && step < 7 ? "0 0 50px rgba(0,150,180,0.12), 0 20px 50px rgba(0,0,0,0.18)" : "0 16px 40px rgba(0,0,0,0.1)" }}
+              animate={{ boxShadow: step > 0 && step < 7 ? "0 0 60px rgba(0,140,200,0.18), 0 24px 60px rgba(0,0,0,0.3)" : "0 16px 40px rgba(0,0,0,0.15)" }}
               transition={{ duration: 0.6 }}
-              className="rounded-2xl border border-slate-700 bg-slate-900 overflow-hidden shadow-2xl"
+              className="rounded-2xl overflow-hidden shadow-2xl"
+              style={{ background: "#0a1628", border: "1px solid #1e3a5f" }}
             >
-              {/* bezel top */}
-              <div className="px-4 py-3 bg-slate-800 border-b border-slate-700 flex items-center gap-3">
+              {/* Bezel */}
+              <div className="px-4 py-2.5 flex items-center gap-3" style={{ background: "#0d1e38", borderBottom: "1px solid #1e3a5f" }}>
                 <div className="flex items-center gap-1.5">
-                  <motion.div className="w-2 h-2 rounded-full bg-emerald-400" animate={{ opacity: [1, 0.4, 1] }} transition={{ duration: 2.5, repeat: Infinity }} />
+                  <motion.div className="w-2 h-2 rounded-full bg-emerald-400" animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 2.5, repeat: Infinity }} />
                   <motion.div className="w-2 h-2 rounded-full bg-sky-400" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1.4, repeat: Infinity }} />
-                  {step > 0 && step < 7 && (
-                    <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="w-2 h-2 rounded-full bg-amber-400" />
-                  )}
+                  {step > 0 && step < 7 && <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="w-2 h-2 rounded-full bg-amber-400" />}
                 </div>
-                <div className="flex-1 min-w-0 text-center">
+                <div className="flex-1 text-center min-w-0">
                   <AnimatePresence mode="wait">
-                    <motion.span
-                      key={selectedProduct?.id}
-                      initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 4 }}
-                      transition={{ duration: 0.2 }}
-                      className="text-[10px] font-mono text-slate-300 uppercase tracking-widest truncate block"
-                    >
+                    <motion.span key={selectedProduct?.id} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 4 }}
+                      className="text-[10px] font-mono text-slate-300 uppercase tracking-widest truncate block">
                       {selectedProduct?.name || "Select a product"}
                     </motion.span>
                   </AnimatePresence>
@@ -1397,175 +1389,234 @@ export function ServerConfigurator() {
                 </div>
                 <AnimatePresence>
                   {step === 7 && (
-                    <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-500/60 flex items-center justify-center">
+                    <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}
+                      className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-500/50 flex items-center justify-center">
                       <Check className="w-3 h-3 text-emerald-400" />
                     </motion.div>
                   )}
                 </AnimatePresence>
               </div>
 
-              {/* component slots */}
-              <div className="p-3 space-y-1.5">
-                {SERVER_SLOTS.map((slot, idx) => {
-                  const isActive  = step === slot.stepIndex
-                  const isFlash   = flashSlotId === slot.id
-                  const isFilled  = slot.id !== "gpu" || config.gpu !== "none"
-                  return (
-                    <motion.button
-                      key={slot.id}
-                      type="button"
-                      onClick={() => setStep(slot.stepIndex)}
-                      initial={{ opacity: 0, x: 12 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: idx * 0.06 }}
-                      whileHover={{ scale: 1.018 }}
-                      whileTap={{ scale: 0.97 }}
-                      style={isActive ? { boxShadow: slot.glow } : isFlash ? { boxShadow: "0 0 20px rgba(16,185,129,0.5)" } : {}}
-                      className={cn(
-                        "relative w-full text-left rounded-xl border-2 overflow-hidden transition-[border-color,background-color] duration-300",
-                        isActive  ? cn(slot.bg, slot.borderGlow)
-                          : isFlash   ? "border-emerald-500 bg-emerald-950/30"
-                          : isFilled  ? "border-slate-700 bg-slate-800/50 hover:border-slate-600"
-                          : "border-dashed border-slate-700/40 opacity-50"
-                      )}
-                    >
-                      {/* scan line */}
-                      {isActive && (
-                        <motion.div
-                          className="absolute inset-x-0 h-px bg-linear-to-r from-transparent via-white/25 to-transparent pointer-events-none z-20"
-                          animate={{ y: [0, 48, 0] }}
-                          transition={{ duration: 1.8, repeat: Infinity, ease: "linear" }}
-                        />
-                      )}
-                      {/* flash overlay */}
-                      <AnimatePresence>
-                        {isFlash && (
-                          <motion.div
-                            initial={{ opacity: 0 }} animate={{ opacity: [0, 0.5, 0] }} exit={{ opacity: 0 }}
-                            transition={{ duration: 1.0 }}
-                            className="absolute inset-0 bg-emerald-500/20 pointer-events-none z-20 rounded-xl"
-                          />
-                        )}
-                      </AnimatePresence>
-                      {/* pulse overlay */}
-                      {isActive && (
-                        <motion.div
-                          className="absolute inset-0 pointer-events-none z-10 rounded-xl"
-                          style={{ background: "rgba(255,255,255,0.025)" }}
-                          animate={{ opacity: [0, 1, 0] }}
-                          transition={{ duration: 2, repeat: Infinity }}
-                        />
-                      )}
+              {/* PCB motherboard */}
+              <div className="relative m-2.5 rounded-xl overflow-hidden" style={{ background: "linear-gradient(145deg,#071524 0%,#0a1f3c 60%,#071524 100%)", border: "1px solid #1a3060", minHeight: 360 }}>
+                {/* PCB dot grid */}
+                <div className="absolute inset-0 pointer-events-none opacity-[0.07]"
+                  style={{ backgroundImage: "radial-gradient(circle,#60a5fa 1px,transparent 1px)", backgroundSize: "18px 18px" }} />
+                {/* PCB trace lines */}
+                <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.06]" xmlns="http://www.w3.org/2000/svg">
+                  <line x1="50%" y1="0" x2="50%" y2="100%" stroke="#38bdf8" strokeWidth="0.8" strokeDasharray="6 10" />
+                  <line x1="0" y1="43%" x2="100%" y2="43%" stroke="#38bdf8" strokeWidth="0.8" strokeDasharray="6 10" />
+                  <line x1="0" y1="67%" x2="100%" y2="67%" stroke="#38bdf8" strokeWidth="0.8" strokeDasharray="6 10" />
+                </svg>
+                {/* PCB revision label */}
+                <span className="absolute top-1.5 left-3 text-[7px] font-mono text-blue-950 uppercase tracking-widest select-none">
+                  PCB REV 2.4 · ESA-MB-{selectedProduct?.brand?.toUpperCase() ?? "XX"}
+                </span>
 
-                      <div className="flex items-center gap-3 px-3 py-3 relative z-10">
-                        {/* icon badge */}
-                        <div className={cn(
-                          "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all duration-300",
-                          isActive  ? cn("bg-slate-700", slot.color)
-                            : isFlash   ? "bg-emerald-900/60 text-emerald-400"
-                            : isFilled  ? "bg-slate-700/60 text-slate-400"
-                            : "bg-slate-800/40 text-slate-600"
-                        )}>
-                          {isFlash
-                            ? <motion.div initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }} transition={{ duration: 0.35, type: "spring" }}><Check className="w-4 h-4" /></motion.div>
-                            : <slot.icon className="w-4 h-4" />
-                          }
-                        </div>
+                {/* Component slots grid */}
+                <div className="p-4 pt-6 flex flex-col gap-2">
 
-                        {/* labels */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[8px] font-mono text-slate-500 uppercase tracking-widest">{slot.short}</span>
-                            {isActive && (
-                              <motion.span
-                                animate={{ opacity: [0, 1, 0] }}
-                                transition={{ duration: 1.1, repeat: Infinity }}
-                                className="text-[8px] font-mono text-amber-400 uppercase tracking-widest"
-                              >Installing…</motion.span>
-                            )}
-                            {isFlash && (
-                              <motion.span
-                                initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }}
-                                className="text-[8px] font-mono text-emerald-400 uppercase tracking-widest"
-                              >Saved ✓</motion.span>
-                            )}
+                  {/* Row 1: CPU + RAM */}
+                  <div className="flex gap-2 h-[90px]">
+                    {/* CPU socket */}
+                    {(() => {
+                      const slot = SERVER_SLOTS[0]; const isActive = step === 1; const isFlash = flashSlotId === "cpu"
+                      return (
+                        <motion.button type="button" onClick={() => setStep(1)}
+                          whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+                          className="relative flex-1 rounded-xl border-2 overflow-hidden transition-colors duration-300 cursor-pointer"
+                          style={{ background: isActive ? "rgba(59,130,246,0.12)" : isFlash ? "rgba(16,185,129,0.1)" : "rgba(15,28,55,0.8)", borderColor: isActive ? "#3b82f6" : isFlash ? "#10b981" : "#1e3a6e", boxShadow: isActive ? slot.glow : isFlash ? "0 0 18px rgba(16,185,129,0.4)" : "none" }}
+                        >
+                          {/* CPU pin grid */}
+                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <div className="grid grid-cols-6 gap-[3px] opacity-20 p-2">
+                              {Array.from({ length: 30 }).map((_, i) => (
+                                <div key={i} className="w-1.5 h-1.5 rounded-sm" style={{ background: isActive ? "#60a5fa" : isFlash ? "#34d399" : "#334155" }} />
+                              ))}
+                            </div>
                           </div>
-                          <AnimatePresence mode="wait">
-                            <motion.p
-                              key={slot.value}
-                              initial={{ opacity: 0, y: -2 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 2 }}
-                              transition={{ duration: 0.14 }}
-                              className={cn(
-                                "text-[11px] font-medium truncate leading-tight mt-0.5 transition-colors duration-300",
-                                isActive  ? slot.color
-                                  : isFlash   ? "text-emerald-300"
-                                  : isFilled  ? "text-slate-200"
-                                  : "text-slate-600 italic"
-                              )}
-                            >
-                              {slot.value || "—"}
-                            </motion.p>
-                          </AnimatePresence>
+                          {isActive && <motion.div className="absolute inset-x-0 h-px bg-linear-to-r from-transparent via-blue-400/40 to-transparent" animate={{ y: [0, 88, 0] }} transition={{ duration: 1.6, repeat: Infinity, ease: "linear" }} />}
+                          <AnimatePresence>{isFlash && <motion.div initial={{ opacity: 0 }} animate={{ opacity: [0, 0.45, 0] }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0 bg-emerald-400/15 pointer-events-none" />}</AnimatePresence>
+                          {isActive && <motion.div className="absolute bottom-0 left-0 h-0.5 bg-blue-500" animate={{ width: ["0%","100%","0%"] }} transition={{ duration: 2.4, repeat: Infinity }} />}
+                          {isFlash && <motion.div initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 0.45 }} className="absolute bottom-0 left-0 h-0.5 bg-emerald-400" />}
+                          <div className="absolute inset-x-0 bottom-0 px-2 pb-2 z-10">
+                            <p className="text-[7px] font-mono text-slate-500 uppercase tracking-widest">CPU Socket</p>
+                            <AnimatePresence mode="wait">
+                              <motion.p key={slot.value} initial={{ opacity: 0, y: -2 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 2 }} transition={{ duration: 0.15 }}
+                                className={cn("text-[9px] font-semibold truncate leading-tight", isActive ? "text-blue-400" : isFlash ? "text-emerald-300" : "text-slate-400")}>
+                                {isFlash ? <span className="text-emerald-400">✓ Installed</span> : slot.value || "—"}
+                              </motion.p>
+                            </AnimatePresence>
+                          </div>
+                          {isActive && <motion.div animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.2, repeat: Infinity }} className="absolute top-1.5 right-2 w-1.5 h-1.5 rounded-full bg-blue-400" />}
+                        </motion.button>
+                      )
+                    })()}
+
+                    {/* RAM DIMMs */}
+                    {(() => {
+                      const slot = SERVER_SLOTS[1]; const isActive = step === 2; const isFlash = flashSlotId === "ram"
+                      return (
+                        <motion.button type="button" onClick={() => setStep(2)}
+                          whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+                          className="relative flex-1 rounded-xl border-2 overflow-hidden transition-colors duration-300 cursor-pointer"
+                          style={{ background: isActive ? "rgba(16,185,129,0.1)" : isFlash ? "rgba(16,185,129,0.1)" : "rgba(15,28,55,0.8)", borderColor: isActive ? "#10b981" : isFlash ? "#10b981" : "#1e3a6e", boxShadow: isActive ? slot.glow : isFlash ? "0 0 18px rgba(16,185,129,0.4)" : "none" }}
+                        >
+                          {/* RAM stick visuals */}
+                          <div className="absolute inset-0 flex items-center justify-center gap-1.5 px-2 pointer-events-none">
+                            {[0,1,2,3].map((i) => (
+                              <motion.div key={i} className="rounded-sm flex-1 h-[70%]"
+                                style={{ background: isActive ? "rgba(16,185,129,0.35)" : isFlash ? "rgba(52,211,153,0.3)" : "rgba(30,58,110,0.6)", border: `1px solid ${isActive ? "#10b981" : isFlash ? "#34d399" : "#243a6a"}` }}
+                                animate={isActive ? { opacity: [0.5, 1, 0.5] } : {}}
+                                transition={{ duration: 1.4, repeat: Infinity, delay: i * 0.2 }}
+                              />
+                            ))}
+                          </div>
+                          {isActive && <motion.div className="absolute inset-x-0 h-px bg-linear-to-r from-transparent via-emerald-400/40 to-transparent" animate={{ y: [0, 88, 0] }} transition={{ duration: 1.6, repeat: Infinity, ease: "linear" }} />}
+                          <AnimatePresence>{isFlash && <motion.div initial={{ opacity: 0 }} animate={{ opacity: [0, 0.45, 0] }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0 bg-emerald-400/15 pointer-events-none" />}</AnimatePresence>
+                          {isActive && <motion.div className="absolute bottom-0 left-0 h-0.5 bg-emerald-500" animate={{ width: ["0%","100%","0%"] }} transition={{ duration: 2.4, repeat: Infinity }} />}
+                          {isFlash && <motion.div initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 0.45 }} className="absolute bottom-0 left-0 h-0.5 bg-emerald-400" />}
+                          <div className="absolute inset-x-0 bottom-0 px-2 pb-2 z-10">
+                            <p className="text-[7px] font-mono text-slate-500 uppercase tracking-widest">Memory DIMMs</p>
+                            <AnimatePresence mode="wait">
+                              <motion.p key={slot.value} initial={{ opacity: 0, y: -2 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 2 }} transition={{ duration: 0.15 }}
+                                className={cn("text-[9px] font-semibold truncate", isActive ? "text-emerald-400" : isFlash ? "text-emerald-300" : "text-slate-400")}>
+                                {isFlash ? <span className="text-emerald-400">✓ Installed</span> : slot.value || "—"}
+                              </motion.p>
+                            </AnimatePresence>
+                          </div>
+                        </motion.button>
+                      )
+                    })()}
+                  </div>
+
+                  {/* SSD bay */}
+                  {(() => {
+                    const slot = SERVER_SLOTS[2]; const isActive = step === 3; const isFlash = flashSlotId === "storage"
+                    return (
+                      <motion.button type="button" onClick={() => setStep(3)}
+                        whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
+                        className="relative w-full h-[42px] rounded-xl border-2 overflow-hidden transition-colors duration-300 cursor-pointer"
+                        style={{ background: isActive ? "rgba(245,158,11,0.1)" : isFlash ? "rgba(16,185,129,0.1)" : "rgba(15,28,55,0.8)", borderColor: isActive ? "#f59e0b" : isFlash ? "#10b981" : "#1e3a6e", boxShadow: isActive ? slot.glow : isFlash ? "0 0 18px rgba(16,185,129,0.4)" : "none" }}
+                      >
+                        {/* Drive bay texture */}
+                        <div className="absolute inset-y-0 left-2 flex items-center gap-1 pointer-events-none opacity-30">
+                          {Array.from({ length: 8 }).map((_, i) => (
+                            <div key={i} className="w-px h-4 rounded-full" style={{ background: isActive ? "#f59e0b" : "#334155" }} />
+                          ))}
                         </div>
+                        {isActive && <motion.div className="absolute inset-x-0 h-px bg-linear-to-r from-transparent via-amber-400/40 to-transparent" animate={{ y: [0, 40, 0] }} transition={{ duration: 1.4, repeat: Infinity, ease: "linear" }} />}
+                        <AnimatePresence>{isFlash && <motion.div initial={{ opacity: 0 }} animate={{ opacity: [0, 0.45, 0] }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0 bg-emerald-400/15 pointer-events-none" />}</AnimatePresence>
+                        {isActive && <motion.div className="absolute bottom-0 left-0 h-0.5 bg-amber-500" animate={{ width: ["0%","100%","0%"] }} transition={{ duration: 2.4, repeat: Infinity }} />}
+                        {isFlash && <motion.div initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 0.45 }} className="absolute bottom-0 left-0 h-0.5 bg-emerald-400" />}
+                        <div className="absolute inset-0 flex items-center gap-3 px-4 z-10">
+                          <HardDrive className={cn("w-4 h-4 shrink-0", isActive ? "text-amber-400" : isFlash ? "text-emerald-400" : "text-slate-500")} />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-[7px] font-mono text-slate-500 uppercase tracking-widest">NVMe Storage Bay</p>
+                            <AnimatePresence mode="wait">
+                              <motion.p key={slot.value} initial={{ opacity: 0, y: -2 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 2 }} transition={{ duration: 0.15 }}
+                                className={cn("text-[10px] font-semibold truncate", isActive ? "text-amber-400" : isFlash ? "text-emerald-300" : "text-slate-400")}>
+                                {isFlash ? "✓ Installed" : slot.value || "—"}
+                              </motion.p>
+                            </AnimatePresence>
+                          </div>
+                          {isActive && <motion.div animate={{ scale: [1,1.8,1], opacity:[0.6,1,0.6] }} transition={{ duration: 0.9, repeat: Infinity }} className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />}
+                        </div>
+                      </motion.button>
+                    )
+                  })()}
 
-                        {/* LED */}
-                        <motion.div
-                          className={cn(
-                            "w-2 h-2 rounded-full shrink-0 transition-colors duration-300",
-                            isActive ? slot.dot : isFlash ? "bg-emerald-400" : isFilled ? "bg-emerald-600/50" : "bg-slate-700"
-                          )}
-                          animate={isActive ? { scale: [1, 1.9, 1], opacity: [0.6, 1, 0.6] } : isFlash ? { scale: [1, 2.2, 1] } : {}}
-                          transition={{ duration: 0.9, repeat: isActive ? Infinity : 0 }}
-                        />
-                      </div>
+                  {/* GPU PCIe slot */}
+                  {(() => {
+                    const slot = SERVER_SLOTS[3]; const isActive = step === 4; const isFlash = flashSlotId === "gpu"; const isFilled = config.gpu !== "none"
+                    return (
+                      <motion.button type="button" onClick={() => setStep(4)}
+                        whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
+                        className="relative w-full h-[58px] rounded-xl border-2 overflow-hidden transition-colors duration-300 cursor-pointer"
+                        style={{ background: isActive ? "rgba(168,85,247,0.1)" : isFlash ? "rgba(16,185,129,0.1)" : isFilled ? "rgba(168,85,247,0.05)" : "rgba(10,18,38,0.6)", borderColor: isActive ? "#a855f7" : isFlash ? "#10b981" : isFilled ? "#3d1a6e" : "#1a2d4a", borderStyle: isFilled || isActive ? "solid" : "dashed", boxShadow: isActive ? slot.glow : isFlash ? "0 0 18px rgba(16,185,129,0.4)" : "none" }}
+                      >
+                        {/* GPU fan circles */}
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex gap-2.5 pointer-events-none opacity-20">
+                          {[24,18].map((size,i) => (
+                            <div key={i} className="rounded-full border" style={{ width: size, height: size, borderColor: isActive ? "#a855f7" : "#334155" }}>
+                              <div className="w-full h-full rounded-full border-t-2" style={{ borderColor: isActive ? "#a855f7" : "#334155" }} />
+                            </div>
+                          ))}
+                        </div>
+                        {isActive && <motion.div className="absolute inset-x-0 h-px bg-linear-to-r from-transparent via-purple-400/40 to-transparent" animate={{ y: [0, 56, 0] }} transition={{ duration: 1.6, repeat: Infinity, ease: "linear" }} />}
+                        <AnimatePresence>{isFlash && <motion.div initial={{ opacity: 0 }} animate={{ opacity: [0, 0.45, 0] }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0 bg-emerald-400/15 pointer-events-none" />}</AnimatePresence>
+                        {isActive && <motion.div className="absolute bottom-0 left-0 h-0.5 bg-purple-500" animate={{ width: ["0%","100%","0%"] }} transition={{ duration: 2.4, repeat: Infinity }} />}
+                        {isFlash && <motion.div initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 0.45 }} className="absolute bottom-0 left-0 h-0.5 bg-emerald-400" />}
+                        <div className="absolute inset-0 flex items-center gap-3 px-4 z-10">
+                          <Monitor className={cn("w-5 h-5 shrink-0", isActive ? "text-purple-400" : isFlash ? "text-emerald-400" : isFilled ? "text-purple-600" : "text-slate-600")} />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-[7px] font-mono text-slate-500 uppercase tracking-widest">PCIe x16 GPU Slot</p>
+                            <AnimatePresence mode="wait">
+                              <motion.p key={slot.value} initial={{ opacity: 0, y: -2 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 2 }} transition={{ duration: 0.15 }}
+                                className={cn("text-[10px] font-semibold truncate", isActive ? "text-purple-400" : isFlash ? "text-emerald-300" : isFilled ? "text-purple-300" : "text-slate-600 italic")}>
+                                {isFlash ? "✓ Installed" : slot.value || "Empty"}
+                              </motion.p>
+                            </AnimatePresence>
+                          </div>
+                        </div>
+                      </motion.button>
+                    )
+                  })()}
 
-                      {/* progress bar */}
-                      {isActive && (
-                        <motion.div
-                          className={cn("absolute bottom-0 left-0 h-0.5", slot.progress)}
-                          animate={{ width: ["0%", "100%", "0%"] }}
-                          transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-                        />
-                      )}
-                      {isFlash && (
-                        <motion.div
-                          initial={{ width: "0%" }} animate={{ width: "100%" }}
-                          transition={{ duration: 0.45, ease: "easeOut" }}
-                          className="absolute bottom-0 left-0 h-0.5 bg-emerald-400"
-                        />
-                      )}
-                    </motion.button>
-                  )
-                })}
+                  {/* NIC + SEC */}
+                  <div className="flex gap-2 h-[54px]">
+                    {[
+                      { slot: SERVER_SLOTS[4], sid: "network", stepN: 5, activeColor: "#06b6d4", fillColor: "#0e4a6a", activeBg: "rgba(6,182,212,0.1)", activeProgress: "bg-cyan-500", label: "Network NIC" },
+                      { slot: SERVER_SLOTS[5], sid: "security", stepN: 6, activeColor: "#f43f5e", fillColor: "#4a0e1e", activeBg: "rgba(244,63,94,0.1)", activeProgress: "bg-rose-500", label: "Security Module" },
+                    ].map(({ slot, sid, stepN, activeColor, fillColor, activeBg, activeProgress, label }) => {
+                      const isActive = step === stepN; const isFlash = flashSlotId === sid
+                      return (
+                        <motion.button key={sid} type="button" onClick={() => setStep(stepN)}
+                          whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+                          className="relative flex-1 rounded-xl border-2 overflow-hidden transition-colors duration-300 cursor-pointer"
+                          style={{ background: isActive ? activeBg : isFlash ? "rgba(16,185,129,0.1)" : "rgba(15,28,55,0.8)", borderColor: isActive ? activeColor : isFlash ? "#10b981" : "#1e3a6e", boxShadow: isActive ? slot.glow : isFlash ? "0 0 18px rgba(16,185,129,0.4)" : "none" }}
+                        >
+                          {isActive && <motion.div className="absolute inset-x-0 h-px bg-linear-to-r from-transparent via-white/25 to-transparent" animate={{ y: [0, 52, 0] }} transition={{ duration: 1.4, repeat: Infinity, ease: "linear" }} />}
+                          <AnimatePresence>{isFlash && <motion.div initial={{ opacity: 0 }} animate={{ opacity: [0, 0.45, 0] }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0 bg-emerald-400/15 pointer-events-none" />}</AnimatePresence>
+                          {isActive && <motion.div className={cn("absolute bottom-0 left-0 h-0.5", activeProgress)} animate={{ width: ["0%","100%","0%"] }} transition={{ duration: 2.4, repeat: Infinity }} />}
+                          {isFlash && <motion.div initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 0.45 }} className="absolute bottom-0 left-0 h-0.5 bg-emerald-400" />}
+                          <div className="absolute inset-0 flex flex-col justify-center px-3 z-10">
+                            <p className="text-[7px] font-mono text-slate-500 uppercase tracking-widest">{label}</p>
+                            <AnimatePresence mode="wait">
+                              <motion.p key={slot.value} initial={{ opacity: 0, y: -2 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 2 }} transition={{ duration: 0.15 }}
+                                className="text-[9px] font-semibold truncate mt-0.5"
+                                style={{ color: isActive ? activeColor : isFlash ? "#34d399" : "#94a3b8" }}>
+                                {isFlash ? "✓ Installed" : slot.value || "—"}
+                              </motion.p>
+                            </AnimatePresence>
+                          </div>
+                          {isActive && <motion.div animate={{ scale:[1,1.7,1], opacity:[0.6,1,0.6] }} transition={{ duration: 0.9, repeat: Infinity }} className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full" style={{ background: activeColor }} />}
+                        </motion.button>
+                      )
+                    })}
+                  </div>
+
+                </div>
               </div>
 
-              {/* warranty strip */}
-              <div className={cn(
-                "px-4 py-2.5 border-t border-slate-700/60 flex items-center gap-2 transition-colors duration-300",
-                step === 7 ? "bg-emerald-950/30" : "bg-slate-800/40"
-              )}>
+              {/* Warranty strip */}
+              <div className="px-4 py-2.5 flex items-center gap-2 transition-colors duration-300"
+                style={{ background: step === 7 ? "rgba(16,185,129,0.08)" : "#0d1e38", borderTop: "1px solid #1e3a5f" }}>
                 <Zap className={cn("w-3.5 h-3.5 shrink-0", step === 7 ? "text-emerald-400" : "text-slate-600")} />
                 <span className="text-[9px] text-slate-500 uppercase tracking-widest font-mono flex-1">Warranty</span>
                 <AnimatePresence mode="wait">
-                  <motion.span
-                    key={warrantyName}
-                    initial={{ opacity: 0, x: -3 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 3 }}
-                    transition={{ duration: 0.18 }}
-                    className="text-[10px] font-medium text-slate-300 truncate max-w-[160px]"
-                  >
+                  <motion.span key={warrantyName} initial={{ opacity: 0, x: -3 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 3 }} transition={{ duration: 0.18 }}
+                    className="text-[10px] font-medium text-slate-300 truncate max-w-[160px]">
                     {warrantyName}
                   </motion.span>
                 </AnimatePresence>
               </div>
             </motion.div>
 
-            {/* hint below chassis */}
+            {/* hint */}
             {step > 0 && step < 7 && (
-              <motion.p
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                className="text-center text-[10px] text-muted-foreground mt-2"
-              >
-                Click any slot to jump to that step
+              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center text-[10px] text-muted-foreground mt-2">
+                Click any component to jump to that step
               </motion.p>
             )}
           </div>

@@ -4,12 +4,12 @@ import { useState } from "react"
 import { Menu, X, Shield } from "lucide-react"
 
 const navLinks = [
-  { name: "Home", href: "#home" },
-  { name: "About", href: "#about" },
-  { name: "Services", href: "#services" },
-  { name: "Configure", href: "#configurator" },
-  { name: "Projects", href: "#projects" },
-  { name: "Contact", href: "#contact" },
+  { name: "Home",      href: "/" },
+  { name: "Catalog",   href: "/catalog",     highlight: true },
+  { name: "About",     href: "/#about" },
+  { name: "Services",  href: "/#services" },
+  { name: "Configure", href: "/#configurator" },
+  { name: "Contact",   href: "/#contact" },
 ]
 
 export function Navbar() {
@@ -31,19 +31,23 @@ export function Navbar() {
               <a
                 key={link.name}
                 href={link.href}
-                className="text-muted-foreground hover:text-foreground transition-colors duration-200 text-sm font-medium"
+                className={
+                  link.highlight
+                    ? "text-primary font-semibold text-sm px-3 py-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 transition-colors duration-200"
+                    : "text-muted-foreground hover:text-foreground transition-colors duration-200 text-sm font-medium"
+                }
               >
                 {link.name}
               </a>
             ))}
           </div>
 
-          <div className="hidden md:block">
-            <a 
-              href="#contact"
-              className="inline-flex items-center justify-center px-6 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium"
+          <div className="hidden md:flex items-center gap-3">
+            <a
+              href="/catalog"
+              className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium"
             >
-              Get In Touch
+              Shop Now
             </a>
           </div>
 
@@ -70,13 +74,20 @@ export function Navbar() {
                 {link.name}
               </a>
             ))}
-            <div className="pt-4">
-              <a 
-                href="#contact"
-                className="block w-full text-center px-6 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium"
+            <div className="pt-4 flex gap-2">
+              <a
+                href="/catalog"
+                className="flex-1 text-center px-6 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium"
                 onClick={() => setIsOpen(false)}
               >
-                Get In Touch
+                Shop Now
+              </a>
+              <a
+                href="/#contact"
+                className="flex-1 text-center px-6 py-2.5 rounded-lg border border-border text-foreground hover:bg-muted transition-colors text-sm font-medium"
+                onClick={() => setIsOpen(false)}
+              >
+                Contact
               </a>
             </div>
           </div>

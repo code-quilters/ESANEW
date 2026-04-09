@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { ArrowRight, Play, Server, Shield, Zap } from "lucide-react"
+import { ArrowRight, Server, Shield, Zap } from "lucide-react"
 import { motion } from "framer-motion"
 
 export function HeroSection() {
@@ -79,16 +79,16 @@ export function HeroSection() {
           transition={{ duration: 0.6, delay: 0.3 }}
           className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4"
         >
-          <a href="#configurator">
+          <a href="/catalog">
             <Button size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-6 text-base">
-              Configure Your Server
+              Browse Catalog
               <ArrowRight className="ml-2 w-5 h-5" />
             </Button>
           </a>
-          <a href="#projects">
+          <a href="#configurator">
             <Button size="lg" variant="outline" className="border-border text-foreground hover:bg-secondary px-8 py-6 text-base bg-transparent">
-              <Play className="mr-2 w-5 h-5" />
-              View Our Work
+              <Server className="mr-2 w-5 h-5" />
+              Configure a Server
             </Button>
           </a>
         </motion.div>

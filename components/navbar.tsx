@@ -1,11 +1,14 @@
 "use client"
 
-import { useState } from "react"
-import { Menu, X, Shield } from "lucide-react"
+import { useState, useEffect } from "react"
+import { Menu, X, Shield, LayoutDashboard } from "lucide-react"
+import { getCurrentUser, type AuthUser } from "@/lib/auth"
 
 const navLinks = [
   { name: "Home",      href: "/" },
   { name: "Catalog",   href: "/catalog",     highlight: true },
+  { name: "Products",  href: "/products" },
+  { name: "Portfolio", href: "/portfolio" },
   { name: "About",     href: "/#about" },
   { name: "Services",  href: "/#services" },
   { name: "Configure", href: "/#configurator" },
@@ -14,12 +17,17 @@ const navLinks = [
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
+  const [user,   setUser]   = useState<AuthUser | null>(null)
+
+  useEffect(() => {
+    setUser(getCurrentUser())
+  }, [])
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
-          <a href="#home" className="flex items-center gap-2">
+          <a href="/" className="flex items-center gap-2">
             <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
               <Shield className="w-6 h-6 text-primary-foreground" />
             </div>
@@ -43,12 +51,30 @@ export function Navbar() {
           </div>
 
           <div className="hidden md:flex items-center gap-3">
-            <a
-              href="/catalog"
-              className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium"
-            >
-              Shop Now
-            </a>
+            {user ? (
+              <a
+                href="/dashboard"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium"
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                Dashboard
+              </a>
+            ) : (
+              <>
+                <a
+                  href="/login"
+                  className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-border text-foreground hover:bg-muted transition-colors text-sm font-medium"
+                >
+                  Sign In
+                </a>
+                <a
+                  href="/catalog"
+                  className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium"
+                >
+                  Shop Now
+                </a>
+              </>
+            )}
           </div>
 
           <button
@@ -75,20 +101,33 @@ export function Navbar() {
               </a>
             ))}
             <div className="pt-4 flex gap-2">
-              <a
-                href="/catalog"
-                className="flex-1 text-center px-6 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium"
-                onClick={() => setIsOpen(false)}
-              >
-                Shop Now
-              </a>
-              <a
-                href="/#contact"
-                className="flex-1 text-center px-6 py-2.5 rounded-lg border border-border text-foreground hover:bg-muted transition-colors text-sm font-medium"
-                onClick={() => setIsOpen(false)}
-              >
-                Contact
-              </a>
+              {user ? (
+                <a
+                  href="/dashboard"
+                  className="flex-1 text-center inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium"
+                  onClick={() => setIsOpen(false)}
+                >
+                  <LayoutDashboard className="w-4 h-4" />
+                  Dashboard
+                </a>
+              ) : (
+                <>
+                  <a
+                    href="/login"
+                    className="flex-1 text-center px-6 py-2.5 rounded-lg border border-border text-foreground hover:bg-muted transition-colors text-sm font-medium"
+                    onClick={() => setIsOpen(false)}
+                  >
+                    Sign In
+                  </a>
+                  <a
+                    href="/catalog"
+                    className="flex-1 text-center px-6 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium"
+                    onClick={() => setIsOpen(false)}
+                  >
+                    Shop Now
+                  </a>
+                </>
+              )}
             </div>
           </div>
         </div>

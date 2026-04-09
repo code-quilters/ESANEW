@@ -11,26 +11,26 @@ import { Textarea } from "@/components/ui/textarea"
 
 const contactInfo = [
   {
-    icon: MapPin,
-    title: "Visit Us",
-    details: ["1234 Enterprise Way", "Silicon Valley, CA 94025"],
-  },
-  {
     icon: Mail,
     title: "Email Us",
-    details: ["contact@esa-tech.com", "support@esa-tech.com"],
+    details: ["support@codequilters.com", "We reply within 24 hours"],
   },
   {
     icon: Phone,
     title: "Call Us",
-    details: ["+1 (555) 123-4567", "Mon-Fri 9AM-6PM PST"],
+    details: ["+355 67 374 6209", "Mon–Fri 9AM–6PM CET"],
+  },
+  {
+    icon: MapPin,
+    title: "Our Website",
+    details: ["www.codequilters.com", "ESA Technology · Enterprise Hardware"],
   },
 ]
 
 export function ContactSection() {
   const [submitted, setSubmitted] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
     setSubmitted(true)
     setTimeout(() => setSubmitted(false), 3000)

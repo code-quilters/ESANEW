@@ -1,12 +1,12 @@
 "use client"
 
-import React, { useState, useMemo } from "react"
+import { useState, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   Server, Monitor, ShoppingCart, ChevronRight,
-  Search, SlidersHorizontal, X, Check,
-  Cpu, MemoryStick, HardDrive, Zap, Tag,
-  BookOpen, ArrowRight, Star, Package,
+  Search, X, Check,
+  Cpu, MemoryStick, HardDrive, Zap,
+  BookOpen, ArrowRight, Package,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -460,9 +460,10 @@ function CatalogCard({ product, index, onQuickView, onAddToCart }: {
               <ShoppingCart className="w-3.5 h-3.5" />
               Add to Cart
             </motion.button>
-            <a href={`/catalog?configure=${product.id}`}
-              className="px-3 py-2 rounded-xl text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors border border-blue-100 flex items-center">
+            <a href="/#configurator"
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors border border-blue-100">
               <Zap className="w-3.5 h-3.5" />
+              Configure
             </a>
           </div>
         </div>

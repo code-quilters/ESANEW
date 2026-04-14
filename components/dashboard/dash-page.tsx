@@ -18,6 +18,7 @@ export function DashPage({ allowedRoles, children }: DashPageProps) {
     if (!u) { router.replace("/login"); return }
     if (!allowedRoles.includes(u.role)) { router.replace("/dashboard"); return }
     setUser(u)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   if (!user) return (

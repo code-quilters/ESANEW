@@ -7,7 +7,7 @@ import {
   LayoutDashboard, ShoppingBag, Tag, FileText,
   Package, Users, CreditCard, BarChart3,
   LogOut, Shield, Menu, X, ChevronRight,
-  Settings,
+  Settings, Mail, CheckSquare, Lock,
 } from "lucide-react"
 import { getCurrentUser, logout, type AuthUser, type UserRole } from "@/lib/auth"
 
@@ -32,6 +32,9 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Invoices",        href: "/dashboard/all-invoices",      icon: FileText,        roles: ["admin"] },
   { label: "Payments",        href: "/dashboard/payments",          icon: CreditCard,      roles: ["admin"] },
   { label: "Analytics",       href: "/dashboard/analytics",         icon: BarChart3,       roles: ["admin"] },
+  { label: "Inbox",           href: "/dashboard/inbox",             icon: Mail,            roles: ["manager","admin"] },
+  { label: "Tasks",           href: "/dashboard/tasks",             icon: CheckSquare,     roles: ["manager","admin"] },
+  { label: "Devices",         href: "/dashboard/devices",           icon: Lock,            roles: ["admin"] },
 ]
 
 const ROLE_LABEL: Record<UserRole, string> = {
@@ -110,20 +113,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-0.5">
-        {visibleNav.map((item) => {
+        {visibleNav.map((item, idx) => {
           const active = pathname === item.href
+          const prevItem = visibleNav[idx - 1]
+          // Insert divider before Inbox (start of tools section)
+          const showDivider = item.label === "Inbox" && prevItem !== undefined
           return (
-            <a key={item.href} href={item.href}
-              onClick={() => setSidebarOpen(false)}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                active
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-600/30"
-                  : "text-slate-400 hover:text-white hover:bg-slate-800"
-              }`}>
-              <item.icon className="w-4 h-4 shrink-0" />
-              <span className="flex-1">{item.label}</span>
-              {active && <ChevronRight className="w-3.5 h-3.5 opacity-60" />}
-            </a>
+            <div key={item.href}>
+              {showDivider && (
+                <div className="mx-2 my-2 border-t border-slate-800" />
+              )}
+              <a href={item.href}
+                onClick={() => setSidebarOpen(false)}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                  active
+                    ? "bg-blue-600 text-white shadow-lg shadow-blue-600/30"
+                    : "text-slate-400 hover:text-white hover:bg-slate-800"
+                }`}>
+                <item.icon className="w-4 h-4 shrink-0" />
+                <span className="flex-1">{item.label}</span>
+                {active && <ChevronRight className="w-3.5 h-3.5 opacity-60" />}
+              </a>
+            </div>
           )
         })}
       </nav>

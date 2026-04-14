@@ -11,7 +11,7 @@ import {
 import { type AuthUser } from "@/lib/auth"
 import {
   MOCK_USERS, MOCK_INVOICES, MOCK_REQUESTS, MOCK_INVENTORY,
-  type DashUser, type Invoice,
+  type DashUser, type Invoice, type InventoryPart,
 } from "@/lib/mock-data"
 import { PRODUCTS } from "@/lib/products"
 import { InventoryTable } from "@/components/dashboard/inventory-table"
@@ -36,9 +36,10 @@ interface Props { user: AuthUser; initialTab?: Tab }
 
 export function AdminView({ user: _user, initialTab = "Overview" }: Props) {
   const [tab,      setTab]      = useState<Tab>(initialTab)
-  const [users,    setUsers]    = useState([...MOCK_USERS])
-  const [invoices, setInvoices] = useState([...MOCK_INVOICES])
-  const [toast,    setToast]    = useState<string | null>(null)
+  const [users,     setUsers]     = useState([...MOCK_USERS])
+  const [invoices,  setInvoices]  = useState([...MOCK_INVOICES])
+  const [inventory, setInventory] = useState([...MOCK_INVENTORY])
+  const [toast,     setToast]     = useState<string | null>(null)
 
   function showToast(msg: string) {
     setToast(msg)
@@ -349,7 +350,12 @@ export function AdminView({ user: _user, initialTab = "Overview" }: Props) {
               <Plus className="w-4 h-4" /> Add Part
             </button>
           </div>
-          <InventoryTable parts={MOCK_INVENTORY} />
+          <InventoryTable parts={inventory} onAssign={(partId, companyId, company) => {
+            setInventory((prev) => prev.map((p) =>
+              p.id === partId ? { ...p, assignedTo: companyId ?? undefined, assignedCompany: company ?? undefined } : p
+            ))
+            showToast(company ? `Assigned to ${company}.` : "Assignment removed.")
+          }} />
         </motion.div>
       )}
 

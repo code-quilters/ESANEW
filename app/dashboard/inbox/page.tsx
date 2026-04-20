@@ -1,3 +1,5 @@
+"use client"
+
 import { DashPage } from "@/components/dashboard/dash-page"
 import { InboxView } from "@/components/dashboard/inbox-view"
 

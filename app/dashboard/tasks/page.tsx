@@ -1,3 +1,5 @@
+"use client"
+
 import { DashPage } from "@/components/dashboard/dash-page"
 import { TasksView } from "@/components/dashboard/tasks-view"
 

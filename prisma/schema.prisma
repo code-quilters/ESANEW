@@ -1,0 +1,212 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(cuid())
+  name        String
+  email       String   @unique
+  password    String
+  role        String   @default("customer") // customer | manager | admin
+  company     String?
+  status      String   @default("active")   // active | inactive
+  joinedAt    DateTime @default(now())
+  lastLogin   DateTime @default(now())
+  totalOrders Int      @default(0)
+  totalSpent  Float    @default(0)
+
+  requests PriceRequest[]
+  offers   Offer[]
+  invoices Invoice[]
+  tasks    Task[]         @relation("TaskCustomer")
+  assigned Task[]         @relation("TaskAssignee")
+  emails   EmailMessage[] @relation("EmailFrom")
+
+  @@map("users")
+}
+
+model PriceRequest {
+  id            String   @id @default(cuid())
+  customerId    String
+  customerName  String
+  customerEmail String
+  company       String?
+  productId     String
+  productName   String
+  variant       String
+  quantity      Int
+  message       String
+  status        String   @default("pending") // pending | quoted | accepted | rejected
+  quotedPrice   Float?
+  responseNote  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  customer User @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@map("price_requests")
+}
+
+model Offer {
+  id            String   @id @default(cuid())
+  customerId    String
+  customerName  String
+  productId     String
+  productName   String
+  originalPrice Float
+  offerPrice    Float
+  discount      Float
+  validUntil    DateTime
+  status        String   @default("active") // active | accepted | expired
+  note          String
+  createdAt     DateTime @default(now())
+
+  customer User @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@map("offers")
+}
+
+model InventoryPart {
+  id              String   @id @default(cuid())
+  productId       String
+  productName     String
+  partName        String
+  category        String   // cpu | ram | storage | psu | nic | chassis | cooling | other
+  sku             String
+  quantity        Int
+  reserved        Int      @default(0)
+  unitCost        Float
+  location        String
+  minStock        Int
+  supplier        String
+  updatedAt       DateTime @updatedAt
+  assignedTo      String?
+  assignedCompany String?
+
+  @@map("inventory_parts")
+}
+
+model InvoiceItem {
+  id          String  @id @default(cuid())
+  invoiceId   String
+  description String
+  quantity    Int
+  unitPrice   Float
+  total       Float
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@map("invoice_items")
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  invoiceNumber String        @unique
+  customerId    String
+  customerName  String
+  customerEmail String
+  company       String?
+  subtotal      Float
+  tax           Float
+  total         Float
+  status        String        @default("draft") // draft | sent | paid | overdue
+  createdAt     DateTime      @default(now())
+  dueDate       DateTime
+  paidAt        DateTime?
+  notes         String?
+
+  customer User          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items    InvoiceItem[]
+
+  @@map("invoices")
+}
+
+model EmailMessage {
+  id          String   @id @default(cuid())
+  folder      String   @default("inbox") // inbox | sent | drafts | trash
+  from        String
+  fromName    String
+  to          String
+  toName      String?
+  subject     String
+  preview     String
+  body        String
+  date        DateTime @default(now())
+  read        Boolean  @default(false)
+  starred     Boolean  @default(false)
+  labels      String[] @default([])
+  attachments Json     @default("[]")
+  customerId  String?
+  requestId   String?
+  invoiceId   String?
+  resendId    String?
+
+  sender User? @relation("EmailFrom", fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@map("email_messages")
+}
+
+model Task {
+  id               String        @id @default(cuid())
+  title            String
+  description      String
+  status           String        @default("open") // open | in-progress | review | closed
+  priority         String        @default("medium") // low | medium | high | critical
+  type             String        @default("general") // quote | support | delivery | billing | general
+  customerId       String?
+  customerName     String?
+  company          String?
+  assigneeId       String?
+  assigneeName     String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  dueDate          DateTime?
+  tags             String[]      @default([])
+  relatedRequestId String?
+  relatedInvoiceId String?
+
+  customer User?         @relation("TaskCustomer", fields: [customerId], references: [id], onDelete: SetNull)
+  assignee User?         @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  comments TaskComment[]
+
+  @@map("tasks")
+}
+
+model TaskComment {
+  id         String   @id @default(cuid())
+  taskId     String
+  authorId   String
+  authorName String
+  authorRole String
+  body       String
+  createdAt  DateTime @default(now())
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@map("task_comments")
+}
+
+model DeviceCredential {
+  id            String   @id @default(cuid())
+  companyId     String
+  company       String
+  deviceName    String
+  deviceType    String   // server | workstation | laptop | switch | firewall | storage | other
+  ipAddress     String?
+  managementUrl String?
+  username      String
+  password      String
+  notes         String?
+  tags          String[] @default([])
+  lastUpdated   DateTime @updatedAt
+  createdBy     String
+  os            String?
+  model         String?
+
+  @@map("device_credentials")
+}
